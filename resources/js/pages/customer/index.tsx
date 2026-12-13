@@ -1,3 +1,4 @@
+import AppLogoIcon from '@/components/app-logo-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,6 +27,7 @@ export default function CustomerIndex({ products: initialProducts, categories, p
     const [categoryFilter, setCategoryFilter] = useState<string>('all');
     const [cart, setCart] = useState<CartItem[]>([]);
     const [isCartModalOpen, setIsCartModalOpen] = useState(false);
+    const [failedCartImages, setFailedCartImages] = useState<Record<string, boolean>>({});
 
     // Infinite scroll state
     const [currentPage, setCurrentPage] = useState(pagination?.current_page || 1);
@@ -33,19 +35,24 @@ export default function CustomerIndex({ products: initialProducts, categories, p
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const observerRef = useRef<HTMLDivElement>(null);
 
-    // Load cart from localStorage on mount
+    // Load cart from localStorage on mount and sync with latest product data
     useEffect(() => {
         const savedCart = localStorage.getItem('mejapayit_cart') || localStorage.getItem('kasirku_cart');
         if (savedCart) {
             try {
-                setCart(JSON.parse(savedCart));
+                const parsedCart: CartItem[] = JSON.parse(savedCart);
+                const syncedCart = parsedCart.map((item) => {
+                    const freshProduct = initialProducts.find((p) => p.id === item.product.id);
+                    return freshProduct ? { ...item, product: freshProduct } : item;
+                });
+                setCart(syncedCart);
             } catch (error) {
                 console.error('Error loading cart from localStorage:', error);
                 localStorage.removeItem('mejapayit_cart');
                 localStorage.removeItem('kasirku_cart');
             }
         }
-    }, []);
+    }, [initialProducts]);
 
     // Save cart to localStorage whenever it changes
     useEffect(() => {
@@ -227,14 +234,19 @@ export default function CustomerIndex({ products: initialProducts, categories, p
 
             {/* Header */}
             <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-                <div className="container mx-auto px-4 py-4">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h1 className="text-2xl font-bold text-foreground">MejaPayIt</h1>
-                            <p className="text-muted-foreground">Pilih menu favorit Anda</p>
+                <div className="container mx-auto px-3 py-2.5 sm:px-4 sm:py-4">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs sm:h-9 sm:w-9">
+                                <AppLogoIcon className="h-5 w-5 fill-current sm:h-6 sm:w-6" />
+                            </div>
+                            <div className="min-w-0">
+                                <h1 className="text-lg leading-tight font-bold text-foreground sm:text-2xl">MejaPayIt</h1>
+                                <p className="text-xs text-muted-foreground sm:text-sm">Pilih menu favorit Anda</p>
+                            </div>
                         </div>
 
-                        <div className="flex items-center gap-2 sm:gap-3">
+                        <div className="flex items-center gap-1.5 sm:gap-3">
                             {auth?.user ? (
                                 <div className="flex items-center gap-1 sm:gap-2">
                                     <Link href={route('admin.dashboard')}>
@@ -268,86 +280,92 @@ export default function CustomerIndex({ products: initialProducts, categories, p
                             {/* Cart Button */}
                             <Dialog open={isCartModalOpen} onOpenChange={setIsCartModalOpen}>
                             <DialogTrigger asChild>
-                                <Button className="relative">
-                                    <ShoppingCart className="mr-2 h-5 w-5" />
+                                <Button size="sm" className="relative h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm">
+                                    <ShoppingCart className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5" />
                                     Keranjang
                                     {getTotalItems() > 0 && (
-                                        <Badge className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full p-0">
+                                        <Badge className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full p-0 text-[10px] sm:-top-2 sm:-right-2 sm:h-6 sm:w-6 sm:text-xs">
                                             {getTotalItems()}
                                         </Badge>
                                     )}
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="max-h-[80vh] max-w-md overflow-y-auto">
+                            <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] max-w-md overflow-y-auto rounded-xl p-4 sm:p-6">
                                 <DialogHeader>
-                                    <DialogTitle>Keranjang Belanja</DialogTitle>
-                                    <DialogDescription>Review pesanan Anda sebelum melakukan checkout</DialogDescription>
+                                    <DialogTitle className="text-base sm:text-lg">Keranjang Belanja</DialogTitle>
+                                    <DialogDescription className="text-xs sm:text-sm">Review pesanan Anda sebelum melakukan checkout</DialogDescription>
                                 </DialogHeader>
 
-                                <div className="space-y-4">
+                                <div className="space-y-3 sm:space-y-4">
                                     {cart.length === 0 ? (
-                                        <div className="py-8 text-center">
-                                            <ShoppingCart className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-                                            <p className="text-muted-foreground">Keranjang Anda kosong</p>
+                                        <div className="py-6 text-center sm:py-8">
+                                            <ShoppingCart className="mx-auto mb-3 h-10 w-10 text-muted-foreground sm:mb-4 sm:h-12 sm:w-12" />
+                                            <p className="text-sm text-muted-foreground">Keranjang Anda kosong</p>
                                         </div>
                                     ) : (
                                         <>
                                             {cart.map((item) => (
-                                                <div key={item.product.id} className="flex items-center space-x-4 rounded-lg border p-4">
-                                                    <div className="h-16 w-16 flex-shrink-0">
-                                                        {getPrimaryPhoto(item.product.photos) ? (
+                                                <div key={item.product.id} className="flex items-center gap-2.5 rounded-lg border p-2.5 sm:gap-4 sm:p-4">
+                                                    <div className="h-12 w-12 flex-shrink-0 sm:h-16 sm:w-16">
+                                                        {getPrimaryPhoto(item.product.photos) && !failedCartImages[item.product.id] ? (
                                                             <img
                                                                 src={getPrimaryPhoto(item.product.photos)!}
                                                                 alt={item.product.name}
                                                                 className="h-full w-full rounded object-cover"
+                                                                onError={() =>
+                                                                    setFailedCartImages((prev) => ({
+                                                                        ...prev,
+                                                                        [item.product.id]: true,
+                                                                    }))
+                                                                }
                                                             />
                                                         ) : (
                                                             <div className="flex h-full w-full items-center justify-center rounded bg-muted">
-                                                                <ImageIcon className="h-6 w-6 text-muted-foreground" />
+                                                                <ImageIcon className="h-5 w-5 text-muted-foreground sm:h-6 sm:w-6" />
                                                             </div>
                                                         )}
                                                     </div>
 
-                                                    <div className="flex-grow">
-                                                        <h4 className="font-medium">{item.product.name}</h4>
-                                                        <p className="text-sm text-muted-foreground">{formatCurrency(item.product.price)}</p>
+                                                    <div className="min-w-0 flex-grow">
+                                                        <h4 className="truncate text-sm font-medium sm:text-base">{item.product.name}</h4>
+                                                        <p className="text-xs text-muted-foreground sm:text-sm">{formatCurrency(item.product.price)}</p>
                                                     </div>
 
-                                                    <div className="flex items-center space-x-2">
+                                                    <div className="flex items-center gap-1 sm:gap-2">
                                                         <Button
                                                             variant="outline"
                                                             size="icon"
-                                                            className="h-8 w-8"
+                                                            className="h-7 w-7 sm:h-8 sm:w-8"
                                                             onClick={() => updateCartItemQuantity(item.product.id, item.quantity - 1)}
                                                         >
-                                                            <Minus className="h-4 w-4" />
+                                                            <Minus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                         </Button>
 
-                                                        <span className="w-8 text-center">{item.quantity}</span>
+                                                        <span className="w-6 text-center text-sm sm:w-8">{item.quantity}</span>
 
                                                         <Button
                                                             variant="outline"
                                                             size="icon"
-                                                            className="h-8 w-8"
+                                                            className="h-7 w-7 sm:h-8 sm:w-8"
                                                             onClick={() => updateCartItemQuantity(item.product.id, item.quantity + 1)}
                                                         >
-                                                            <Plus className="h-4 w-4" />
+                                                            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                         </Button>
 
                                                         <Button
                                                             variant="destructive"
                                                             size="icon"
-                                                            className="h-8 w-8"
+                                                            className="h-7 w-7 sm:h-8 sm:w-8"
                                                             onClick={() => removeFromCart(item.product.id)}
                                                         >
-                                                            <Trash2 className="h-4 w-4" />
+                                                            <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                         </Button>
                                                     </div>
                                                 </div>
                                             ))}
 
-                                            <div className="border-t pt-4">
-                                                <div className="flex items-center justify-between text-lg font-semibold">
+                                            <div className="border-t pt-3 sm:pt-4">
+                                                <div className="flex items-center justify-between text-base font-semibold sm:text-lg">
                                                     <span>Total:</span>
                                                     <span>{formatCurrency(getTotalPrice())}</span>
                                                 </div>
@@ -376,17 +394,22 @@ export default function CustomerIndex({ products: initialProducts, categories, p
             </header>
 
             {/* Main Content */}
-            <main className="container mx-auto px-4 py-6">
+            <main className="container mx-auto px-3 py-4 sm:px-4 sm:py-6">
                 {/* Filters */}
-                <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <div className="relative max-w-md">
-                        <SearchIcon className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform text-muted-foreground" />
-                        <Input placeholder="Cari menu..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+                <div className="mb-4 flex items-center gap-2 sm:mb-6 sm:gap-4">
+                    <div className="relative flex-1 sm:max-w-md">
+                        <SearchIcon className="absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 transform text-muted-foreground sm:left-3" />
+                        <Input
+                            placeholder="Cari menu..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="h-9 pl-8 text-sm sm:h-10 sm:pl-10"
+                        />
                     </div>
 
                     <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                        <SelectTrigger className="w-[200px]">
-                            <SelectValue placeholder="Semua Kategori" />
+                        <SelectTrigger className="h-9 w-[135px] text-xs sm:h-10 sm:w-[200px] sm:text-sm">
+                            <SelectValue placeholder="Kategori" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">Semua Kategori</SelectItem>
@@ -400,12 +423,12 @@ export default function CustomerIndex({ products: initialProducts, categories, p
                 </div>
 
                 {/* Products Grid */}
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
                     {filteredProducts.map((product) => {
                         const quantityInCart = getProductQuantityInCart(product.id);
 
                         return (
-                            <Card key={product.id} className="overflow-hidden transition-shadow hover:shadow-lg">
+                            <Card key={product.id} className="flex flex-col overflow-hidden transition-shadow hover:shadow-lg">
                                 <div className="relative aspect-square bg-muted">
                                     {product.photos && product.photos.length > 0 ? (
                                         product.photos.length === 1 ? (
@@ -425,51 +448,59 @@ export default function CustomerIndex({ products: initialProducts, categories, p
                                                         </CarouselItem>
                                                     ))}
                                                 </CarouselContent>
-                                                <CarouselPrevious />
-                                                <CarouselNext />
+                                                <CarouselPrevious className="left-1.5 h-6 w-6 sm:left-3 sm:h-8 sm:w-8" />
+                                                <CarouselNext className="right-1.5 h-6 w-6 sm:right-3 sm:h-8 sm:w-8" />
                                                 <CarouselIndicators />
                                             </Carousel>
                                         )
                                     ) : (
                                         <div className="flex h-full items-center justify-center">
-                                            <ImageIcon className="h-12 w-12 text-muted-foreground" />
+                                            <ImageIcon className="h-10 w-10 text-muted-foreground sm:h-12 sm:w-12" />
                                         </div>
                                     )}
                                 </div>
 
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="text-lg">{product.name}</CardTitle>
-                                    <div className="flex items-center justify-between">
-                                        <Badge variant="secondary">{product.category?.name}</Badge>
-                                        <span className="text-lg font-semibold text-green-600">{formatCurrency(product.price)}</span>
+                                <CardHeader className="flex-1 p-2.5 pb-1.5 sm:p-6 sm:pb-2">
+                                    <CardTitle className="line-clamp-2 text-sm leading-snug sm:text-lg">{product.name}</CardTitle>
+                                    <div className="mt-1 flex flex-col items-start gap-1 sm:mt-0 sm:flex-row sm:items-center sm:justify-between">
+                                        <Badge variant="secondary" className="px-1.5 py-0 text-[10px] sm:px-2.5 sm:py-0.5 sm:text-xs">
+                                            {product.category?.name}
+                                        </Badge>
+                                        <span className="text-sm font-semibold text-green-600 sm:text-lg">{formatCurrency(product.price)}</span>
                                     </div>
                                 </CardHeader>
 
-                                <CardContent className="pt-0">
+                                <CardContent className="p-2.5 pt-0 sm:p-6 sm:pt-0">
                                     {quantityInCart > 0 ? (
-                                        <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
                                             <Button
                                                 variant="outline"
                                                 size="icon"
+                                                className="h-8 w-8 sm:h-9 sm:w-9"
                                                 onClick={() => updateCartItemQuantity(product.id, quantityInCart - 1)}
                                             >
-                                                <Minus className="h-4 w-4" />
+                                                <Minus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                             </Button>
 
-                                            <span className="flex-grow text-center font-medium">{quantityInCart} di keranjang</span>
+                                            <span className="flex-grow text-center text-xs font-medium sm:text-sm">
+                                                <span className="sm:hidden">{quantityInCart}</span>
+                                                <span className="hidden sm:inline">{quantityInCart} di keranjang</span>
+                                            </span>
 
                                             <Button
                                                 variant="outline"
                                                 size="icon"
+                                                className="h-8 w-8 sm:h-9 sm:w-9"
                                                 onClick={() => updateCartItemQuantity(product.id, quantityInCart + 1)}
                                             >
-                                                <Plus className="h-4 w-4" />
+                                                <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                             </Button>
                                         </div>
                                     ) : (
-                                        <Button className="w-full" onClick={() => addToCart(product)}>
-                                            <Plus className="mr-2 h-4 w-4" />
-                                            Tambah ke Keranjang
+                                        <Button className="h-8 w-full text-xs sm:h-9 sm:text-sm" onClick={() => addToCart(product)}>
+                                            <Plus className="mr-1 h-3.5 w-3.5 sm:mr-2 sm:h-4 sm:w-4" />
+                                            <span className="sm:hidden">Tambah</span>
+                                            <span className="hidden sm:inline">Tambah ke Keranjang</span>
                                         </Button>
                                     )}
                                 </CardContent>
