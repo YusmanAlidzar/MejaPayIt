@@ -211,8 +211,3 @@ MejaPayIt/
 ├── composer.json            # Dependensi PHP
 └── package.json             # Dependensi Node.js & React
 ```
-
----
-
-## 📄 Lisensi
-Project ini menggunakan lisensi [MIT License](LICENSE.md). Bebas digunakan dan dimodifikasi untuk kebutuhan operasional restoran atau kafe Anda.
