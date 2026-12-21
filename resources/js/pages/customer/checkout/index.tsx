@@ -223,15 +223,15 @@ export default function CheckoutIndex() {
 
             {/* Header */}
             <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-                <div className="container mx-auto px-4 py-4">
+                <div className="container mx-auto px-3 py-2.5 sm:px-4 sm:py-4">
                     <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <Button variant="ghost" size="icon" onClick={goBack}>
-                                <ArrowLeft className="h-5 w-5" />
+                        <div className="flex items-center gap-2.5 sm:gap-4">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9" onClick={goBack}>
+                                <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
                             </Button>
                             <div>
-                                <h1 className="text-2xl font-bold text-foreground">Checkout</h1>
-                                <p className="text-muted-foreground">Konfirmasi pesanan Anda</p>
+                                <h1 className="text-lg font-bold text-foreground sm:text-2xl">Checkout</h1>
+                                <p className="text-xs text-muted-foreground sm:text-sm">Konfirmasi pesanan Anda</p>
                             </div>
                         </div>
                     </div>
@@ -239,34 +239,34 @@ export default function CheckoutIndex() {
             </header>
 
             {/* Main Content */}
-            <main className="container mx-auto px-4 py-6">
+            <main className="container mx-auto px-3 py-4 sm:px-4 sm:py-6">
                 <div className="mx-auto max-w-4xl">
                     {/* Dine In Notice */}
-                    <Card className="mb-6 border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950">
-                        <CardContent className="flex items-center gap-3 p-4">
-                            <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                    <Card className="mb-4 border-amber-200 bg-amber-50 sm:mb-6 dark:border-amber-800 dark:bg-amber-950">
+                        <CardContent className="flex items-start gap-2.5 p-3 sm:items-center sm:gap-3 sm:p-4">
+                            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600 sm:mt-0 sm:h-5 sm:w-5 dark:text-amber-400" />
                             <div>
-                                <p className="font-medium text-amber-800 dark:text-amber-200">Pemesanan Dine In Only</p>
-                                <p className="text-sm text-amber-700 dark:text-amber-300">
+                                <p className="text-sm font-medium text-amber-800 sm:text-base dark:text-amber-200">Pemesanan Dine In Only</p>
+                                <p className="text-xs text-amber-700 sm:text-sm dark:text-amber-300">
                                     Saat ini kami hanya menerima pesanan untuk dine in. Silakan pilih meja Anda dan nikmati makanan di tempat.
                                 </p>
                             </div>
                         </CardContent>
                     </Card>
 
-                    <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
                         {/* Order Summary */}
                         <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <ShoppingCart className="h-5 w-5" />
+                            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+                                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                                    <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
                                     Ringkasan Pesanan
                                 </CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="space-y-3 p-4 pt-2 sm:space-y-4 sm:p-6 sm:pt-0">
                                 {cart.map((item) => (
-                                    <div key={item.product.id} className="flex items-center gap-4">
-                                        <div className="h-16 w-16 flex-shrink-0">
+                                    <div key={item.product.id} className="flex items-center gap-3 sm:gap-4">
+                                        <div className="h-12 w-12 flex-shrink-0 sm:h-16 sm:w-16">
                                             {getPrimaryPhoto(item.product.photos) ? (
                                                 <img
                                                     src={getPrimaryPhoto(item.product.photos)!}
@@ -275,18 +275,18 @@ export default function CheckoutIndex() {
                                                 />
                                             ) : (
                                                 <div className="flex h-full w-full items-center justify-center rounded bg-muted">
-                                                    <ImageIcon className="h-6 w-6 text-muted-foreground" />
+                                                    <ImageIcon className="h-5 w-5 text-muted-foreground sm:h-6 sm:w-6" />
                                                 </div>
                                             )}
                                         </div>
 
-                                        <div className="flex-grow">
-                                            <h4 className="font-medium">{item.product.name}</h4>
-                                            <p className="text-sm text-muted-foreground">
+                                        <div className="min-w-0 flex-grow">
+                                            <h4 className="truncate text-sm font-medium sm:text-base">{item.product.name}</h4>
+                                            <p className="text-xs text-muted-foreground sm:text-sm">
                                                 {formatCurrency(item.product.price)} × {item.quantity}
                                             </p>
                                             {item.product.category && (
-                                                <Badge variant="secondary" className="mt-1 text-xs">
+                                                <Badge variant="secondary" className="mt-1 px-1.5 py-0 text-[10px] sm:px-2.5 sm:py-0.5 sm:text-xs">
                                                     {item.product.category.name}
                                                 </Badge>
                                             )}
@@ -294,24 +294,24 @@ export default function CheckoutIndex() {
                                         </div>
 
                                         <div className="text-right">
-                                            <p className="font-medium">{formatCurrency(item.product.price * item.quantity)}</p>
+                                            <p className="text-sm font-medium sm:text-base">{formatCurrency(item.product.price * item.quantity)}</p>
                                         </div>
                                     </div>
                                 ))}
 
                                 <Separator />
 
-                                <div className="space-y-2">
-                                    <div className="flex justify-between text-sm">
+                                <div className="space-y-1.5 sm:space-y-2">
+                                    <div className="flex justify-between text-xs sm:text-sm">
                                         <span>Subtotal ({getTotalItems()} item)</span>
                                         <span>{formatCurrency(getSubtotal())}</span>
                                     </div>
-                                    <div className="flex justify-between text-sm">
+                                    <div className="flex justify-between text-xs sm:text-sm">
                                         <span>Pajak ({TAX_RATE * 100}%)</span>
                                         <span>{formatCurrency(getTaxAmount())}</span>
                                     </div>
                                     <Separator />
-                                    <div className="flex justify-between text-lg font-semibold">
+                                    <div className="flex justify-between text-base font-semibold sm:text-lg">
                                         <span>Total</span>
                                         <span className="text-green-600">{formatCurrency(getTotalPrice())}</span>
                                     </div>
@@ -321,10 +321,10 @@ export default function CheckoutIndex() {
 
                         {/* Customer Information */}
                         <Card>
-                            <CardHeader>
-                                <CardTitle>Informasi Pelanggan</CardTitle>
+                            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+                                <CardTitle className="text-base sm:text-lg">Informasi Pelanggan</CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="space-y-3 p-4 pt-2 sm:space-y-4 sm:p-6 sm:pt-0">
                                 {errors.general && (
                                     <div className="rounded-md bg-red-50 p-4 dark:bg-red-950">
                                         <p className="text-sm text-red-800 dark:text-red-200">{errors.general}</p>

@@ -1,10 +1,11 @@
+import { ReceiptPreviewModal, type ReceiptData } from '@/components/receipt-preview-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { type Order, type ProductPhoto } from '@/types/models';
 import { Head, router } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle, Clock, ImageIcon, Receipt, RefreshCw } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Clock, Download, ImageIcon, Receipt, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface Props {
@@ -14,9 +15,12 @@ interface Props {
 export default function OrderStatus({ order: initialOrder }: Props) {
     const [order, setOrder] = useState<Order>(initialOrder);
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
 
-    // Poll for order status updates
+    // Poll for order status updates while pending
     useEffect(() => {
+        if (order.status !== 'pending') return;
+
         const interval = setInterval(async () => {
             try {
                 const response = await fetch(`/order/${order.id}/check`);
@@ -27,10 +31,10 @@ export default function OrderStatus({ order: initialOrder }: Props) {
             } catch (error) {
                 console.error('Error checking order status:', error);
             }
-        }, 10000); // Poll every 10 seconds
+        }, 3000); // Poll every 3 seconds
 
         return () => clearInterval(interval);
-    }, [order.id]);
+    }, [order.id, order.status]);
 
     // Format currency
     const formatCurrency = (amount: number) => {
@@ -132,19 +136,19 @@ export default function OrderStatus({ order: initialOrder }: Props) {
 
             {/* Header */}
             <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-                <div className="container mx-auto px-4 py-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <Button variant="ghost" size="icon" onClick={goHome}>
-                                <ArrowLeft className="h-5 w-5" />
+                <div className="container mx-auto px-3 py-2.5 sm:px-4 sm:py-4">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0 sm:h-9 sm:w-9" onClick={goHome}>
+                                <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
                             </Button>
-                            <div>
-                                <h1 className="text-2xl font-bold text-foreground">Status Pesanan</h1>
-                                <p className="text-muted-foreground">Pesanan #{order.id}</p>
+                            <div className="min-w-0">
+                                <h1 className="text-lg font-bold text-foreground sm:text-2xl">Status Pesanan</h1>
+                                <p className="truncate text-xs text-muted-foreground sm:text-sm">Pesanan #{order.id}</p>
                             </div>
                         </div>
-                        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing}>
-                            <RefreshCw className={`mr-2 h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                        <Button variant="outline" size="sm" className="h-8 flex-shrink-0 px-2.5 text-xs sm:h-9 sm:px-3 sm:text-sm" onClick={handleRefresh} disabled={isRefreshing}>
+                            <RefreshCw className={`mr-1.5 h-3.5 w-3.5 sm:mr-2 sm:h-4 sm:w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                             Refresh
                         </Button>
                     </div>
@@ -152,17 +156,17 @@ export default function OrderStatus({ order: initialOrder }: Props) {
             </header>
 
             {/* Main Content */}
-            <main className="container mx-auto px-4 py-6">
-                <div className="mx-auto max-w-4xl space-y-6">
+            <main className="container mx-auto px-3 py-4 sm:px-4 sm:py-6">
+                <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
                     {/* Status Card */}
                     <Card className={statusInfo.color}>
-                        <CardContent className="flex items-center gap-4 p-6">
+                        <CardContent className="flex items-start gap-3 p-4 sm:items-center sm:gap-4 sm:p-6">
                             {statusInfo.icon}
-                            <div className="flex-grow">
-                                <h2 className="text-xl font-bold">{statusInfo.title}</h2>
-                                <p className="text-muted-foreground">{statusInfo.description}</p>
+                            <div className="min-w-0 flex-grow">
+                                <h2 className="text-base font-bold sm:text-xl">{statusInfo.title}</h2>
+                                <p className="text-xs text-muted-foreground sm:text-sm">{statusInfo.description}</p>
                                 {order.status === 'pending' && (
-                                    <p className="mt-2 text-sm text-muted-foreground">
+                                    <p className="mt-1.5 text-xs text-muted-foreground sm:mt-2 sm:text-sm">
                                         💡 Halaman ini akan otomatis diperbarui. Anda juga dapat me-refresh secara manual.
                                     </p>
                                 )}
@@ -170,14 +174,14 @@ export default function OrderStatus({ order: initialOrder }: Props) {
                         </CardContent>
                     </Card>
 
-                    <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
                         {/* Order Details */}
                         <Card>
-                            <CardHeader>
-                                <CardTitle>Detail Pesanan</CardTitle>
+                            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+                                <CardTitle className="text-base sm:text-lg">Detail Pesanan</CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-2 gap-4 text-sm">
+                            <CardContent className="space-y-3 p-4 pt-2 sm:space-y-4 sm:p-6 sm:pt-0">
+                                <div className="grid grid-cols-2 gap-3 text-xs sm:gap-4 sm:text-sm">
                                     <div>
                                         <p className="text-muted-foreground">Nama Pelanggan</p>
                                         <p className="font-medium">{order.customer_name}</p>
@@ -202,23 +206,23 @@ export default function OrderStatus({ order: initialOrder }: Props) {
 
                         {/* Payment Info */}
                         <Card>
-                            <CardHeader>
-                                <CardTitle>Informasi Pembayaran</CardTitle>
+                            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+                                <CardTitle className="text-base sm:text-lg">Informasi Pembayaran</CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="space-y-2">
-                                    <div className="flex justify-between text-sm">
+                            <CardContent className="space-y-3 p-4 pt-2 sm:space-y-4 sm:p-6 sm:pt-0">
+                                <div className="space-y-1.5 sm:space-y-2">
+                                    <div className="flex justify-between text-xs sm:text-sm">
                                         <span>Subtotal ({getTotalItems()} item)</span>
                                         <span>{formatCurrency(getTotalPrice())}</span>
                                     </div>
                                     <Separator />
-                                    <div className="flex justify-between font-semibold">
+                                    <div className="flex justify-between text-sm font-semibold sm:text-base">
                                         <span>Total Dibayar</span>
                                         <span className="text-green-600">{formatCurrency(order.payment.amount)}</span>
                                     </div>
                                 </div>
 
-                                <div className="text-sm text-muted-foreground">
+                                <div className="text-xs text-muted-foreground sm:text-sm">
                                     <p>Metode Pembayaran: {order.payment.payment_method}</p>
                                     {order.payment.paid_at && <p>Dibayar pada: {formatDate(order.payment.paid_at)}</p>}
                                 </div>
@@ -228,13 +232,13 @@ export default function OrderStatus({ order: initialOrder }: Props) {
 
                     {/* Order Items */}
                     <Card>
-                        <CardHeader>
-                            <CardTitle>Item Pesanan</CardTitle>
+                        <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+                            <CardTitle className="text-base sm:text-lg">Item Pesanan</CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-4">
+                        <CardContent className="space-y-3 p-4 pt-2 sm:space-y-4 sm:p-6 sm:pt-0">
                             {order.order_items.map((item) => (
-                                <div key={item.id} className="flex items-center gap-4">
-                                    <div className="h-16 w-16 flex-shrink-0">
+                                <div key={item.id} className="flex items-center gap-3 sm:gap-4">
+                                    <div className="h-12 w-12 flex-shrink-0 sm:h-16 sm:w-16">
                                         {getPrimaryPhoto(item.product.photos) ? (
                                             <img
                                                 src={getPrimaryPhoto(item.product.photos)!}
@@ -271,19 +275,55 @@ export default function OrderStatus({ order: initialOrder }: Props) {
 
                     {/* Footer Note */}
                     <Card className="border-dashed">
-                        <CardContent className="p-6 text-center">
-                            <Receipt className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-                            <h3 className="mb-2 font-semibold">Nota Digital</h3>
-                            <p className="text-sm text-muted-foreground">
+                        <CardContent className="p-4 text-center sm:p-6">
+                            <Receipt className="mx-auto mb-3 h-10 w-10 text-muted-foreground sm:mb-4 sm:h-12 sm:w-12" />
+                            <h3 className="mb-1.5 text-sm font-semibold sm:mb-2 sm:text-base">Nota Digital</h3>
+                            <p className="text-xs text-muted-foreground sm:text-sm">
                                 Simpan halaman ini sebagai bukti pesanan Anda. Tunjukkan kepada kasir saat mengambil pesanan.
                             </p>
                             {order.status === 'completed' && (
-                                <p className="mt-2 text-sm font-medium text-green-600">✅ Pesanan siap diambil di kasir</p>
+                                <p className="mt-2 text-xs font-medium text-green-600 sm:text-sm">✅ Pesanan siap diambil di kasir</p>
                             )}
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="mt-4"
+                                onClick={() => setIsReceiptModalOpen(true)}
+                            >
+                                <Download className="mr-1.5 h-4 w-4" />
+                                Lihat &amp; Download Struk PDF
+                            </Button>
                         </CardContent>
                     </Card>
                 </div>
             </main>
+
+            <ReceiptPreviewModal
+                open={isReceiptModalOpen}
+                onOpenChange={setIsReceiptModalOpen}
+                receipt={
+                    {
+                        id: order.id,
+                        customerName: order.customer_name || 'Pelanggan',
+                        tableNumber: order.table_number,
+                        createdAt: order.created_at,
+                        status: order.status,
+                        paymentStatus: order.payment.status,
+                        paymentMethod: order.payment.payment_method,
+                        paidAt: order.payment.paid_at,
+                        items: order.order_items.map((item) => ({
+                            name: item.product.name,
+                            quantity: item.quantity,
+                            price: item.product.price,
+                            notes: item.notes,
+                        })),
+                        subtotal: getTotalPrice(),
+                        taxAmount: Math.max(0, order.payment.amount - getTotalPrice()),
+                        taxRatePercent: 10,
+                        total: order.payment.amount,
+                    } satisfies ReceiptData
+                }
+            />
         </div>
     );
 }
