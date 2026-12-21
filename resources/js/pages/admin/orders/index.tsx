@@ -1,3 +1,4 @@
+import { ReceiptPreviewModal, type ReceiptData } from '@/components/receipt-preview-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,6 +14,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import {
     Calendar,
+    CheckCircle2,
     CreditCard,
     EditIcon,
     EyeIcon,
@@ -144,6 +146,9 @@ export default function OrdersIndex({ orders, products, filters }: Props) {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [orderToPrint, setOrderToPrint] = useState<Order | null>(null);
+    const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
+    const [receiptToPreview, setReceiptToPreview] = useState<ReceiptData | null>(null);
+    const [completingOrderId, setCompletingOrderId] = useState<string | number | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -608,21 +613,14 @@ export default function OrdersIndex({ orders, products, filters }: Props) {
         setIsDeleteModalOpen(true);
     };
 
-    // Handle print order
-    const handlePrint = async (order: Order) => {
-        const items =
-            order.order_items?.map((item) => ({
-                name: item.product?.name || 'Unknown Product',
-                quantity: item.quantity,
-                price: item.price,
-            })) || [];
+    // Mark order as completed
+    const handleCompleteOrder = async (order: Order) => {
+        if (order.status === 'completed' || completingOrderId === order.id) return;
 
-        const paid = order.payment?.amount || order.total_amount || 0;
-
+        setCompletingOrderId(order.id);
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-
-            const response = await fetch('/admin/print', {
+            const response = await fetch(`/admin/orders/${order.id}/update-status`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -630,20 +628,53 @@ export default function OrdersIndex({ orders, products, filters }: Props) {
                     'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
                 },
-                body: JSON.stringify({
-                    items: items,
-                    paid: paid,
-                }),
+                body: JSON.stringify({ status: 'completed' }),
             });
 
             if (response.ok) {
-                console.log('Print request successful');
+                setOrdersList((prev) => prev.map((item) => (item.id === order.id ? { ...item, status: 'completed' } : item)));
+                setSelectedOrder((prev) => (prev && prev.id === order.id ? { ...prev, status: 'completed' } : prev));
             } else {
-                console.error('Print request failed:', response.statusText);
+                const data = await response.json().catch(() => ({}));
+                alert(data.message || 'Gagal menyelesaikan pesanan.');
             }
         } catch (error) {
-            console.error('Error printing order:', error);
+            console.error('Error completing order:', error);
+            alert('Terjadi kesalahan jaringan saat menyelesaikan pesanan.');
+        } finally {
+            setCompletingOrderId(null);
         }
+    };
+
+    // Handle print / preview receipt
+    const handlePrint = (order: Order) => {
+        const items =
+            order.order_items?.map((item) => ({
+                name: item.product?.name || 'Unknown Product',
+                quantity: item.quantity,
+                price: item.price,
+            })) || [];
+
+        const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        const total = order.payment?.amount || order.total_amount || Math.round(subtotal * (1 + TAX_RATE));
+        const taxAmount = Math.max(0, total - subtotal);
+
+        setReceiptToPreview({
+            id: order.id,
+            customerName: order.customer_name,
+            createdAt: order.created_at,
+            status: order.status,
+            paymentStatus: order.payment?.status,
+            paymentMethod: order.payment?.method,
+            paidAt: order.payment?.paid_at,
+            items,
+            subtotal,
+            taxAmount,
+            taxRatePercent: Math.round(TAX_RATE * 100),
+            total,
+            notes: order.notes,
+        });
+        setIsReceiptModalOpen(true);
     };
 
     return (
@@ -935,6 +966,17 @@ export default function OrdersIndex({ orders, products, filters }: Props) {
                                         </Button>
                                     )}
                                 </div>
+                                {order.status === 'pending' && (
+                                    <Button
+                                        size="sm"
+                                        className="mt-2 w-full bg-emerald-600 text-white hover:bg-emerald-700"
+                                        disabled={completingOrderId === order.id}
+                                        onClick={() => handleCompleteOrder(order)}
+                                    >
+                                        <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                                        {completingOrderId === order.id ? 'Menyelesaikan...' : 'Selesaikan'}
+                                    </Button>
+                                )}
                             </CardContent>
                         </Card>
                     ))}
@@ -1172,15 +1214,31 @@ export default function OrdersIndex({ orders, products, filters }: Props) {
                             <Button variant="outline" onClick={() => setIsViewModalOpen(false)}>
                                 Close
                             </Button>
+                            {selectedOrder && selectedOrder.status === 'pending' && (
+                                <Button
+                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                    disabled={completingOrderId === selectedOrder.id}
+                                    onClick={() => handleCompleteOrder(selectedOrder)}
+                                >
+                                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                                    {completingOrderId === selectedOrder.id ? 'Menyelesaikan...' : 'Selesaikan'}
+                                </Button>
+                            )}
                             {selectedOrder && (
                                 <Button onClick={() => handlePrint(selectedOrder)}>
                                     <Printer className="mr-2 h-4 w-4" />
-                                    Print Receipt
+                                    Pratinjau Struk
                                 </Button>
                             )}
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
+
+                <ReceiptPreviewModal
+                    open={isReceiptModalOpen}
+                    onOpenChange={setIsReceiptModalOpen}
+                    receipt={receiptToPreview}
+                />
 
                 {/* Edit Order Modal */}
                 <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>

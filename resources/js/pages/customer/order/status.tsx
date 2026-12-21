@@ -1,10 +1,11 @@
+import { ReceiptPreviewModal, type ReceiptData } from '@/components/receipt-preview-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { type Order, type ProductPhoto } from '@/types/models';
 import { Head, router } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle, Clock, ImageIcon, Receipt, RefreshCw } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Clock, Download, ImageIcon, Receipt, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface Props {
@@ -14,9 +15,12 @@ interface Props {
 export default function OrderStatus({ order: initialOrder }: Props) {
     const [order, setOrder] = useState<Order>(initialOrder);
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
 
-    // Poll for order status updates
+    // Poll for order status updates while pending
     useEffect(() => {
+        if (order.status !== 'pending') return;
+
         const interval = setInterval(async () => {
             try {
                 const response = await fetch(`/order/${order.id}/check`);
@@ -27,10 +31,10 @@ export default function OrderStatus({ order: initialOrder }: Props) {
             } catch (error) {
                 console.error('Error checking order status:', error);
             }
-        }, 10000); // Poll every 10 seconds
+        }, 3000); // Poll every 3 seconds
 
         return () => clearInterval(interval);
-    }, [order.id]);
+    }, [order.id, order.status]);
 
     // Format currency
     const formatCurrency = (amount: number) => {
@@ -271,19 +275,55 @@ export default function OrderStatus({ order: initialOrder }: Props) {
 
                     {/* Footer Note */}
                     <Card className="border-dashed">
-                        <CardContent className="p-6 text-center">
-                            <Receipt className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-                            <h3 className="mb-2 font-semibold">Nota Digital</h3>
-                            <p className="text-sm text-muted-foreground">
+                        <CardContent className="p-4 text-center sm:p-6">
+                            <Receipt className="mx-auto mb-3 h-10 w-10 text-muted-foreground sm:mb-4 sm:h-12 sm:w-12" />
+                            <h3 className="mb-1.5 text-sm font-semibold sm:mb-2 sm:text-base">Nota Digital</h3>
+                            <p className="text-xs text-muted-foreground sm:text-sm">
                                 Simpan halaman ini sebagai bukti pesanan Anda. Tunjukkan kepada kasir saat mengambil pesanan.
                             </p>
                             {order.status === 'completed' && (
-                                <p className="mt-2 text-sm font-medium text-green-600">✅ Pesanan siap diambil di kasir</p>
+                                <p className="mt-2 text-xs font-medium text-green-600 sm:text-sm">✅ Pesanan siap diambil di kasir</p>
                             )}
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="mt-4"
+                                onClick={() => setIsReceiptModalOpen(true)}
+                            >
+                                <Download className="mr-1.5 h-4 w-4" />
+                                Lihat &amp; Download Struk PDF
+                            </Button>
                         </CardContent>
                     </Card>
                 </div>
             </main>
+
+            <ReceiptPreviewModal
+                open={isReceiptModalOpen}
+                onOpenChange={setIsReceiptModalOpen}
+                receipt={
+                    {
+                        id: order.id,
+                        customerName: order.customer_name || 'Pelanggan',
+                        tableNumber: order.table_number,
+                        createdAt: order.created_at,
+                        status: order.status,
+                        paymentStatus: order.payment.status,
+                        paymentMethod: order.payment.payment_method,
+                        paidAt: order.payment.paid_at,
+                        items: order.order_items.map((item) => ({
+                            name: item.product.name,
+                            quantity: item.quantity,
+                            price: item.product.price,
+                            notes: item.notes,
+                        })),
+                        subtotal: getTotalPrice(),
+                        taxAmount: Math.max(0, order.payment.amount - getTotalPrice()),
+                        taxRatePercent: 10,
+                        total: order.payment.amount,
+                    } satisfies ReceiptData
+                }
+            />
         </div>
     );
 }

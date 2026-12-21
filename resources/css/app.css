@@ -149,3 +149,29 @@
         @apply bg-background text-foreground;
     }
 }
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    #receipt-print-area,
+    #receipt-print-area * {
+        visibility: visible;
+    }
+
+    #receipt-print-area {
+        position: fixed;
+        inset: 0 auto auto 50%;
+        transform: translateX(-50%);
+        width: 80mm;
+        max-width: 100%;
+        padding: 12px;
+        margin: 0;
+        background: #ffffff !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+        border: none !important;
+        z-index: 99999;
+    }
+}
